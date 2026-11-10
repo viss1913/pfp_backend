@@ -155,8 +155,18 @@ async function startServer() {
         await db.raw('SELECT 1');
         console.log('✅ Database connected successfully');
 
-        // Initialize AI Constructor Bots
-        await constructorBotService.initAllBots();
+        // Telegram/constructor bots can hang startup on bad proxy — skip when disabled.
+        // Opt-in via env only; Rostech and other tenants keep bots unless DISABLE_* is set.
+        const skipConstructorBots = ['1', 'true', 'yes'].includes(
+            String(process.env.DISABLE_CONSTRUCTOR_BOTS || process.env.DISABLE_TELEGRAM_BOTS || '')
+                .trim()
+                .toLowerCase()
+        );
+        if (skipConstructorBots) {
+            console.warn('⚠️  Constructor/Telegram bots disabled (DISABLE_CONSTRUCTOR_BOTS)');
+        } else {
+            await constructorBotService.initAllBots();
+        }
 
         // Initialize Macro Data Scheduler
         const macroScheduler = require('./services/macroScheduler');
