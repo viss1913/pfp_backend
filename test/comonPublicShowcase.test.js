@@ -112,13 +112,60 @@ test('when Comon is down the showcase is honestly unavailable', async () => {
     assert.equal(JSON.stringify(payload).includes('Forbidden'), false);
 });
 
-test('public route source is mounted without JWT and before protected Comon proxy', () => {
+test('public route source is mounted without JWT, before catch-all auth and Comon proxy', () => {
     const routesSrc = fs.readFileSync(path.join(__dirname, '../src/routes/index.js'), 'utf8');
     const publicIdx = routesSrc.indexOf("router.get('/pfp/comon/public-recommended'");
+    const catchAllIdx = routesSrc.indexOf("router.use('/', pfpMiddleware, aiRoutes)");
     const protectedIdx = routesSrc.indexOf("router.use('/pfp/comon', pfpMiddleware, comonRoutes)");
     assert.ok(publicIdx > 0);
+    assert.ok(catchAllIdx > publicIdx);
     assert.ok(protectedIdx > publicIdx);
     assert.equal(routesSrc.includes("router.get('/pfp/comon/public-recommended', pfpMiddleware"), false);
+});
+
+test('unauthenticated GET is not swallowed by JWT catch-all', async () => {
+    resetLiveCache();
+    const authMiddleware = require('../src/middlewares/authMiddleware');
+    const app = express();
+    const router = express.Router();
+    router.get('/pfp/comon/public-recommended', getPublicRecommended);
+    router.use('/', authMiddleware, (req, res) => res.status(500).json({ error: 'catch-all should not run' }));
+    app.use('/api', router);
+
+    const server = await new Promise((resolve) => {
+        const s = app.listen(0, '127.0.0.1', () => resolve(s));
+    });
+    const { port } = server.address();
+    try {
+        const res = await fetch(`http://127.0.0.1:${port}/api/pfp/comon/public-recommended`);
+        assert.notEqual(res.status, 401);
+        const body = await res.json();
+        assert.equal(typeof body.available, 'boolean');
+        assert.equal(body.source, 'comon_live');
+    } finally {
+        await new Promise((resolve, reject) => server.close((err) => (err ? reject(err) : resolve())));
+    }
+});
+
+test('card url ignores javascript and foreign hosts', () => {
+    const item = toPublicItem({
+        ...LIVE_ROW,
+        url: 'javascript:alert(1)',
+    });
+    assert.equal(item.url, 'https://www.comon.ru/strategies/120747');
+});
+
+test('if every live row is filtered out the catalog is unavailable', async () => {
+    resetLiveCache();
+    const payload = await getLiveRecommendedShowcase({
+        skipCache: true,
+        fetchStrategiesList: async () => ({
+            paging: { totalPages: 1, totalItems: 1 },
+            data: [{ ...LIVE_ROW, archivedAt: '2026-01-01', tags: ['recommended'] }],
+        }),
+    });
+    assert.equal(payload.available, false);
+    assert.deepEqual(payload.items, []);
 });
 
 test('landing origin bank-future.com can read the public showcase', async () => {

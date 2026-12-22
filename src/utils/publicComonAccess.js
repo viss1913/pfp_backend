@@ -5,7 +5,9 @@
 
 const PUBLIC_COMON_PATHS = new Set([
     '/api/pfp/comon/public-recommended',
+    '/api/pfp/comon/public-recommended/',
     '/pfp/comon/public-recommended',
+    '/pfp/comon/public-recommended/',
 ]);
 
 const LANDING_ORIGINS = new Set([

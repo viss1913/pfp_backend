@@ -60,7 +60,7 @@ Comon может отвечать **403 HTML** («Forbidden», «If you are not 
 
 ## Публичная витрина для лендинга
 
-`GET /api/pfp/comon/public-recommended` — без JWT и без `x-project-key`, только чтение. Живой список рекомендованных стратегий Comon (`/api/v2/strategies?tags=recommended`). Не отдаёт снимок из MySQL и не читает `data/comonRecommendedStrategies.json`. Маршрут стоит **до** JWT-прокси `/api/pfp/comon/*`.
+`GET /api/pfp/comon/public-recommended` — без JWT и без `x-project-key`, только чтение. Живой список рекомендованных стратегий Comon (`/api/v2/strategies?tags=recommended`). Не отдаёт снимок из MySQL и не читает `data/comonRecommendedStrategies.json`. Маршрут стоит **до** catch-all JWT и **до** JWT-прокси `/api/pfp/comon/*`. Ссылка карточки всегда каноническая `https://www.comon.ru/strategies/{id}`.
 
 **CORS:** методы `GET`/`OPTIONS`, `credentials: false`. Origin `https://bank-future.com` и `https://www.bank-future.com` отражаются явно; остальные origin получают `*`.
 

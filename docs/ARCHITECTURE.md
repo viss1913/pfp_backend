@@ -55,7 +55,7 @@ flowchart LR
 
 ### Публичная витрина Comon для лендинга
 
-Лендинг читает текущие рекомендованные стратегии автоследования напрямую с backend. Маршрут регистрируется **до** JWT-прокси `/api/pfp/comon/*`. Ответ строится из живого каталога Comon (`/api/v2/strategies?tags=recommended`), без снимка MySQL и без JSON-fallback. Кэш — в памяти процесса, TTL 120 с. Если Comon недоступен, клиент получает **503** и `available: false`.
+Лендинг читает текущие рекомендованные стратегии автоследования напрямую с backend. Маршрут регистрируется **до** catch-all JWT (`router.use('/', pfpMiddleware, …)`) и до JWT-прокси `/api/pfp/comon/*`. Ответ строится из живого каталога Comon (`/api/v2/strategies?tags=recommended`), без снимка MySQL и без JSON-fallback. Кэш — в памяти процесса, TTL 120 с. Если Comon недоступен, клиент получает **503** и `available: false`.
 
 ```mermaid
 sequenceDiagram

@@ -25,6 +25,11 @@ router.post('/admin/constructor/webhook/max/:botId', constructorController.handl
 router.post('/pfp/constructor/site-chat/stream', tenantMiddleware, constructorController.handleSiteChatStream);
 router.get('/pfp/constructor/site-chat/report-pdf', constructorController.getSiteChatReportPdf.bind(constructorController));
 
+// Публичная витрина recommended Comon для лендинга (без JWT).
+// Строго до catch-all JWT на `/` и JWT-прокси `/pfp/comon`.
+const comonPublicShowcaseController = require('../controllers/comonPublicShowcaseController');
+router.get('/pfp/comon/public-recommended', comonPublicShowcaseController.getPublicRecommended);
+
 // Helper for combined auth + tenant
 const pfpMiddleware = [authMiddleware, tenantMiddleware];
 
@@ -123,10 +128,6 @@ router.use('/pfp/macro', pfpMiddleware, macroRoutes);
 // Financial news feed (Agent LK)
 const newsRoutes = require('./newsRoutes');
 router.use('/pfp/news', pfpMiddleware, newsRoutes);
-
-// Публичная витрина recommended Comon для лендинга (без JWT). Строго до JWT-прокси /pfp/comon.
-const comonPublicShowcaseController = require('../controllers/comonPublicShowcaseController');
-router.get('/pfp/comon/public-recommended', comonPublicShowcaseController.getPublicRecommended);
 
 // Comon / Finam strategies (прокси + разбор публичной страницы)
 const comonRoutes = require('./comonRoutes');

@@ -22,14 +22,8 @@ function comonPublicBaseUrl() {
 function resolveStrategyPageUrl(row) {
     if (!row || typeof row !== 'object') return '';
     const idNum = row.id != null ? Number(row.id) : NaN;
-    const base = comonPublicBaseUrl();
-    const pick = (v) => (v != null && String(v).trim() ? String(v).trim() : '');
-    let u = pick(row.url);
-    if (!u) u = pick(row.pageUrl);
-    if (!u) u = pick(row.link);
-    if (u.startsWith('/')) u = `${base}${u}`;
-    if (!u && Number.isFinite(idNum) && idNum > 0) u = `${base}/strategies/${idNum}`;
-    return u;
+    if (!Number.isFinite(idNum) || idNum <= 0) return '';
+    return `${comonPublicBaseUrl()}/strategies/${idNum}`;
 }
 
 function toPublicItem(row) {
@@ -142,6 +136,11 @@ async function getLiveRecommendedShowcase(deps = {}) {
     try {
         const rows = await fetchLiveRecommendedRows(deps);
         const items = rows.map(toPublicItem).filter(Boolean);
+        if (rows.length > 0 && items.length === 0) {
+            const err = new Error('Comon recommended catalog had rows but none were usable');
+            err.comonHttpStatus = 502;
+            throw err;
+        }
         const payload = successPayload(items);
         liveCache = { expires: now + CACHE_TTL_MS, payload };
         return payload;
