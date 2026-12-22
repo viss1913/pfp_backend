@@ -13,6 +13,7 @@
 flowchart LR
   subgraph clients["Клиенты"]
     FE["Frontend / ЛК"]
+    landing["Лендинг bank-future.com"]
     partner["Партнёрские аппы"]
     bots["Max и др. боты"]
   end
@@ -31,13 +32,17 @@ flowchart LR
   subgraph ext["Внешние API"]
     LLM["Языковая модель OpenRouter или SiliconFlow"]
     macro["Макро и рынок Росстат MOEX ЦБ и др."]
+    comon["Comon каталог стратегий"]
     mail["Транзакционная почта Resend и др."]
     crm["CRM и партнёрские шлюзы по задаче"]
   end
 
   clients --> API
+  landing -->|"GET /api/pfp/comon/public-recommended без JWT"| API
   API --> MW
   MW --> SVC
+  API -->|"публичная витрина без JWT"| SVC
+  SVC --> comon
   SVC --> DB
   SVC --> R2
   SVC --> LLM
@@ -46,7 +51,37 @@ flowchart LR
   SVC --> crm
 ```
 
-**Как читать.** Пользователь или интеграция бьёт в **HTTP API** backend. Там же проверяется доступ (**JWT**, при необходимости изоляция по **`project_id`**). Дальше идут **сервисы**: они читают и пишут **БД**, кладут тяжёлые файлы в **R2**, по сценарию дергают **провайдера LLM** (чат, конструктор, CRM-подсказки), **макро/рынок**, **почту** и прочие интеграции. Языковая модель **не** сидит внутри репозитория — это отдельный облачный API; backend только формирует запрос и обрабатывает ответ.
+**Как читать.** Пользователь или интеграция бьёт в **HTTP API** backend. Для большинства маршрутов проверяется доступ (**JWT**, при необходимости изоляция по **`project_id`**). Исключение для лендинга: `GET /api/pfp/comon/public-recommended` идёт без JWT и без ключа проекта. Дальше идут **сервисы**: они читают и пишут **БД**, кладут тяжёлые файлы в **R2**, по сценарию дергают **провайдера LLM** (чат, конструктор, CRM-подсказки), **макро/рынок**, каталог **Comon**, **почту** и прочие интеграции. Языковая модель **не** сидит внутри репозитория — это отдельный облачный API; backend только формирует запрос и обрабатывает ответ.
+
+### Публичная витрина Comon для лендинга
+
+Лендинг читает текущие рекомендованные стратегии автоследования напрямую с backend. Маршрут регистрируется **до** catch-all JWT (`router.use('/', pfpMiddleware, …)`) и до JWT-прокси `/api/pfp/comon/*`. Ответ строится из живого каталога Comon (`/api/v2/strategies?tags=recommended`), без снимка MySQL и без JSON-fallback. Кэш — в памяти процесса, TTL 120 с. Если Comon недоступен, клиент получает **503** и `available: false`.
+
+```mermaid
+sequenceDiagram
+  participant L as Лендинг
+  participant API as Backend REST
+  participant S as comonPublicShowcaseService
+  participant C as Comon API
+
+  L->>API: GET /api/pfp/comon/public-recommended
+  Note over API: без JWT и x-project-key CORS без credentials
+  API->>S: getLiveRecommendedShowcase
+  alt кэш процесса ещё жив
+    S-->>API: сохранённый payload
+  else кэш пуст или истёк
+    S->>C: GET /api/v2/strategies tags=recommended
+    C-->>S: страницы каталога
+    S-->>API: items или available false
+  end
+  alt каталог доступен
+    API-->>L: 200 available true
+  else Comon недоступен
+    API-->>L: 503 available false
+  end
+```
+
+Контракт полей и CORS: [`docs/COMON_STRATEGIES_LK.md`](COMON_STRATEGIES_LK.md), [`docs/API_REFERENCE.md`](API_REFERENCE.md).
 
 ### Внутри backend: слои от HTTP до алгоритмов
 
@@ -161,14 +196,15 @@ flowchart LR
 - `calculationService` — Оркестратор, вызывающий нужные алгоритмы из папки `algorithms` для расчета "First Run" и построения финансового плана.
 - `aiService`, `aiAssistantService`, `maxBotService` — Интеграции с LLM и управление ботами.
 - `authService` — Авторизация пользователей, JWT-токены, безопасность.
+- `comonPublicShowcaseService` — публичная read-only витрина recommended-стратегий Comon для лендинга (живой каталог, без БД).
 
 ### 3. Интеграции и Контроллеры
 - **REST API (`src/controllers/`)**: Маршрутизация запросов от frontend/аппов.
 - **База Данных**: Реляционная БД **MySQL** через `knex.js` (в облаке чаще всего Railway MySQL). Схема включает клиентов (`clients`), цели (`goals`), активы, истории расчетов и профили рисков.
-- **External API**: Интеграция с Росстатом (`rosstatService`), почтой (`emailService`), CRM и внешними ботами.
+- **External API**: Интеграция с Росстатом (`rosstatService`), почтой (`emailService`), CRM, каталогом Comon (`comonService`) и внешними ботами.
 
 ## Безопасность (Security)
-1. **Авторизация**: Для подавляющего большинства эндпоинтов используется строгая авторизация с проверкой JWT-барьер-токена (Middleware).
+1. **Авторизация**: Для подавляющего большинства эндпоинтов используется строгая авторизация с проверкой JWT-барьер-токена (Middleware). Публичные исключения без JWT: логин/регистрация, вебхуки конструктора, cron макро с отдельным секретом и `GET /api/pfp/comon/public-recommended` (только чтение каталога Comon, без ПДн).
 2. **Изоляция данных**: Реализована поддержка "Проектов" (`project_id`). Данные разных банков/агентов физически не пересекаются на уровне запросов к БД.
 3. **Защита алгоритмов**: Алгоритмы не контактируют напрямую с БД, вся информация подается им через контекст, что позволяет изолированно их покрывать тестами.
 

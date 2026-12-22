@@ -58,6 +58,20 @@ Comon может отвечать **403 HTML** («Forbidden», «If you are not 
 
 На запросах к `/api/v2/strategies/.../profit` бэкенд дополнительно шлёт **Referer** и **Origin** как со страницы стратегии — иногда этого достаточно, часто — нет.
 
+## Публичная витрина для лендинга
+
+`GET /api/pfp/comon/public-recommended` — без JWT и без `x-project-key`, только чтение. Живой список рекомендованных стратегий Comon (`/api/v2/strategies?tags=recommended`). Не отдаёт снимок из MySQL и не читает `data/comonRecommendedStrategies.json`. Маршрут стоит **до** catch-all JWT и **до** JWT-прокси `/api/pfp/comon/*`. Ссылка карточки всегда каноническая `https://www.comon.ru/strategies/{id}`.
+
+**CORS:** методы `GET`/`OPTIONS`, `credentials: false`. Origin `https://bank-future.com` и `https://www.bank-future.com` отражаются явно; остальные origin получают `*`.
+
+**Кэш:** в памяти процесса, 120 с. Пагинация Comon: до 3 страниц по 100 записей; если каталог длиннее — 503.
+
+**Успех 200:** `available: true`, `source: comon_live`, `catalog: recommended`, `generated_at`, `disclaimer_ru`, `count`, `items[]`. Карточка: `id`, `name`, `url`, `min_sum`, `risk_level`, `profit_365_days_percent`, `annual_average_profit_percent`, `follower_count`, `strategy_rating`, `tags`, `author`, `premium`. Архивные стратегии и строки без тега `recommended` отбрасываются.
+
+**Comon недоступен — 503:** `available: false`, `error: true`, `error_code` (`COMON_UNAVAILABLE` или `COMON_FORBIDDEN`), `message`, `count: 0`, `items: []`. Старый каталог не подставляется.
+
+Это отдельный контур от витрины в отчёте (`comon_showcase` / `GET /api/my/plan/comon-showcase`): лендинг не фильтрует стратегии по риску клиента и настройкам проекта.
+
 ## OpenAPI (Swagger)
 
 - **`openapi/pfp-api.yaml`** — то, что открывается в **`/api-docs`** на бэке.
@@ -70,3 +84,6 @@ Comon может отвечать **403 HTML** («Forbidden», «If you are not 
 - `src/services/agentComonStrategyService.js`
 - `src/services/clientComonStrategyService.js`
 - `src/services/comonService.js`
+- `src/services/comonPublicShowcaseService.js`
+- `src/controllers/comonPublicShowcaseController.js`
+- `src/utils/publicComonAccess.js`

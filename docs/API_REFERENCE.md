@@ -4,6 +4,44 @@
 REST API представляет собой набор JSON-эндпоинтов, предназначенных для управления профилями клиентов и выполнения расчетов PFP (Personal Financial Planning).
 Большинство эндпоинтов требуют Bearer JWT токен `Authorization: Bearer <token>`.
 
+## Публичная витрина Comon (лендинг)
+
+- **URL**: `GET /api/pfp/comon/public-recommended`
+- **Auth**: не требуется (без JWT и без `x-project-key`)
+- **Назначение**: открытый read-only список текущих рекомендованных стратегий Comon для лендинга `bank-future.com`. Источник — живой каталог Comon `/api/v2/strategies?tags=recommended`. Снимок MySQL и `data/comonRecommendedStrategies.json` не используются.
+- **Query / body**: нет
+- **CORS**: `GET`/`OPTIONS`, без credentials. Для origin `https://bank-future.com` и `https://www.bank-future.com` origin отражается; для остальных origin — `*`.
+- **Кэш**: в памяти процесса, 120 секунд.
+- **Успех `200`**:
+  ```json
+  {
+    "available": true,
+    "source": "comon_live",
+    "catalog": "recommended",
+    "generated_at": "2026-12-22T12:00:00.000Z",
+    "disclaimer_ru": "…",
+    "count": 1,
+    "items": [
+      {
+        "id": 120747,
+        "name": "All Weather",
+        "url": "https://www.comon.ru/strategies/120747",
+        "min_sum": 335000,
+        "risk_level": 3,
+        "profit_365_days_percent": 9.54,
+        "annual_average_profit_percent": 20.43,
+        "follower_count": 34,
+        "strategy_rating": 0,
+        "tags": ["recommended"],
+        "author": "M² System",
+        "premium": false
+      }
+    ]
+  }
+  ```
+- **Comon недоступен `503`**: `available: false`, `error: true`, `error_code` (`COMON_UNAVAILABLE` или `COMON_FORBIDDEN`), `message`, `count: 0`, `items: []`, дисклеймер сохраняется. Старый каталог не подставляется.
+- Подробнее: [`docs/COMON_STRATEGIES_LK.md`](COMON_STRATEGIES_LK.md).
+
 ## Эндпоинты расчетов
 
 ### 1. Первичный расчет (First Run)

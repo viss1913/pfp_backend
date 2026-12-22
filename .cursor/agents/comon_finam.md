@@ -32,6 +32,10 @@ description: Интеграция Comon/Финам — витрина страт
 
 ## HTTP API (префикс `/api` на сервере)
 
+**Публичная витрина лендинга** (без JWT):
+
+- `GET /api/pfp/comon/public-recommended` — живой recommended-каталог Comon; при недоступности Comon честный 503, без снимка из БД/JSON
+
 **Прокси / утилиты Comon** (`/api/pfp/comon`, JWT + tenant):
 
 - `GET /maintenance-info`
