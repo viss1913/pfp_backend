@@ -147,6 +147,33 @@ test('unauthenticated GET is not swallowed by JWT catch-all', async () => {
     }
 });
 
+test('rows without recommended tag are dropped', () => {
+    assert.equal(toPublicItem({ ...LIVE_ROW, tags: [] }), null);
+    assert.equal(toPublicItem({ ...LIVE_ROW, tags: undefined }), null);
+    assert.equal(toPublicItem({ ...LIVE_ROW, tags: ['finambonus'] }), null);
+    assert.equal(toPublicItem(LIVE_ROW).id, 120747);
+});
+
+test('protected Comon proxy still requires JWT', async () => {
+    const authMiddleware = require('../src/middlewares/authMiddleware');
+    const app = express();
+    const router = express.Router();
+    router.get('/pfp/comon/public-recommended', getPublicRecommended);
+    router.use('/pfp/comon', authMiddleware, (req, res) => res.json({ ok: true }));
+    app.use('/api', router);
+
+    const server = await new Promise((resolve) => {
+        const s = app.listen(0, '127.0.0.1', () => resolve(s));
+    });
+    const { port } = server.address();
+    try {
+        const res = await fetch(`http://127.0.0.1:${port}/api/pfp/comon/maintenance-info`);
+        assert.equal(res.status, 401);
+    } finally {
+        await new Promise((resolve, reject) => server.close((err) => (err ? reject(err) : resolve())));
+    }
+});
+
 test('card url ignores javascript and foreign hosts', () => {
     const item = toPublicItem({
         ...LIVE_ROW,

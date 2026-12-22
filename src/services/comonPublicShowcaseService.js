@@ -32,7 +32,7 @@ function toPublicItem(row) {
     if (!Number.isFinite(id) || id <= 0) return null;
     if (row.archivedAt != null) return null;
     const tags = Array.isArray(row.tags) ? row.tags.map((t) => String(t)) : [];
-    if (tags.length > 0 && !tags.includes(RECOMMENDED_TAG)) return null;
+    if (!tags.includes(RECOMMENDED_TAG)) return null;
     return {
         id,
         name: row.name != null ? String(row.name) : '',
