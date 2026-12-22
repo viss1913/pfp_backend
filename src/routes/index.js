@@ -124,6 +124,10 @@ router.use('/pfp/macro', pfpMiddleware, macroRoutes);
 const newsRoutes = require('./newsRoutes');
 router.use('/pfp/news', pfpMiddleware, newsRoutes);
 
+// Публичная витрина recommended Comon для лендинга (без JWT). Строго до JWT-прокси /pfp/comon.
+const comonPublicShowcaseController = require('../controllers/comonPublicShowcaseController');
+router.get('/pfp/comon/public-recommended', comonPublicShowcaseController.getPublicRecommended);
+
 // Comon / Finam strategies (прокси + разбор публичной страницы)
 const comonRoutes = require('./comonRoutes');
 router.use('/pfp/comon', pfpMiddleware, comonRoutes);

@@ -2221,6 +2221,23 @@ paths:
                 type: string
                 format: binary
 
+  /pfp/comon/public-recommended:
+    get:
+      summary: Публичная витрина текущих рекомендованных стратегий Comon
+      description: |
+        Открытая read-only ручка для лендинга bank-future.com.
+        Без JWT и без ключа проекта. Отдаёт живой список `GET https://www.comon.ru/api/v2/strategies?tags=recommended`.
+        Не читает снимок `comon_recommended_strategies` и не использует JSON fallback.
+        Если Comon недоступен — HTTP 503 и `available: false`, без подстановки старого каталога.
+      tags:
+        - Comon
+      security: []
+      responses:
+        '200':
+          description: Живой recommended-каталог Comon
+        '503':
+          description: Каталог Comon сейчас недоступен
+
   /pfp/comon/maintenance-info:
     get:
       summary: Comon — служебная информация (maintenance)

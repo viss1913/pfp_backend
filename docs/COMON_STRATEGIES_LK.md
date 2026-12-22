@@ -58,6 +58,10 @@ Comon может отвечать **403 HTML** («Forbidden», «If you are not 
 
 На запросах к `/api/v2/strategies/.../profit` бэкенд дополнительно шлёт **Referer** и **Origin** как со страницы стратегии — иногда этого достаточно, часто — нет.
 
+## Публичная витрина для лендинга
+
+`GET /api/pfp/comon/public-recommended` — без JWT, только чтение. Живой список рекомендованных стратегий Comon (`/api/v2/strategies?tags=recommended`). Не отдаёт снимок из MySQL и не читает `data/comonRecommendedStrategies.json`. Если Comon недоступен — 503 и `available: false`. CORS пускает `https://bank-future.com`.
+
 ## OpenAPI (Swagger)
 
 - **`openapi/pfp-api.yaml`** — то, что открывается в **`/api-docs`** на бэке.

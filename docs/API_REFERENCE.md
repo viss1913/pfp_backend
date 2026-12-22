@@ -4,6 +4,8 @@
 REST API представляет собой набор JSON-эндпоинтов, предназначенных для управления профилями клиентов и выполнения расчетов PFP (Personal Financial Planning).
 Большинство эндпоинтов требуют Bearer JWT токен `Authorization: Bearer <token>`.
 
+Публичная витрина автоследования для лендинга: `GET /api/pfp/comon/public-recommended` — без JWT, живой recommended-каталог Comon. Если Comon недоступен, ответ 503 и `available: false`.
+
 ## Эндпоинты расчетов
 
 ### 1. Первичный расчет (First Run)
