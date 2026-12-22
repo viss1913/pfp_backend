@@ -28,7 +28,7 @@
 }
 ```
 
-**Copy the `token` value** - you'll need it for all other requests!
+**Copy the `token` value** — он нужен для защищённых запросов. Исключение: `GET /api/pfp/comon/public-recommended` вызывается без JWT.
 
 ---
 
@@ -40,16 +40,24 @@
 2. Click **"Authorize"** button (top right)
 3. Enter: `Bearer YOUR_TOKEN_HERE`
 4. Click **"Authorize"**
-5. Now you can test all endpoints!
+5. Now you can test protected endpoints. `GET /api/pfp/comon/public-recommended` можно вызвать и без Authorize.
 
 ### Option 2: cURL
 
-Add the token to every request:
+Add the token to protected requests:
 
 ```bash
 curl https://your-url.railway.app/api/pfp/products \
   -H "Authorization: Bearer YOUR_TOKEN_HERE"
 ```
+
+Публичная витрина лендинга — без токена:
+
+```bash
+curl https://your-url.railway.app/api/pfp/comon/public-recommended
+```
+
+Успех — `200` и `available: true`. Если Comon недоступен — `503` и `available: false`.
 
 ### Option 3: Postman
 

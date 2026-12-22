@@ -66,6 +66,8 @@
 
 Лёгкий эндпоинт без полного отчёта: `GET /api/my/plan/comon-showcase` — тот же контракт или `{ "enabled": false }`, если витрина выключена.
 
+Публичная витрина лендинга — другой контракт: `GET /api/pfp/comon/public-recommended` (без JWT). Это живой recommended-каталог Comon, без фильтров проекта и без поля `enabled`. См. [`docs/COMON_STRATEGIES_LK.md`](COMON_STRATEGIES_LK.md).
+
 На сводной странице PDF (не тема Rostech) блок печатается внизу страницы, если в payload передан `comon_showcase`.
 
 ## Рекомендации фронту
